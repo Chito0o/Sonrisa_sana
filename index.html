@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clínica Odontológica Sonrisa Sana | Agendamiento y Gestión Clínica</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR DE NAVEGACIÓN -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand" onclick="app.goHome()">
+        <div class="brand-logo">🦷</div>
+        <div>
+          <span class="brand-title">Sonrisa Sana</span>
+          <span class="brand-sub">Clínica Odontológica</span>
+        </div>
+      </div>
+
+      <nav class="nav-actions" id="nav-actions">
+        <!-- Se renderiza dinámicamente según sesión (Público vs Intranet) -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR DE NOTIFICACIONES (TOAST) -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- =========================================================
+       VISTA 1: PORTAL PÚBLICO DEL PACIENTE (SIN LOGIN REQUERIDO)
+       ========================================================= -->
+  <main id="view-public" class="view-section">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <span class="badge-pill">Atención Odontológica Integral · Puente Alto</span>
+          <h1>Tu sonrisa en manos de especialistas, <span class="text-teal">sin esperas ni filas.</span></h1>
+          <p>Reserva tu hora en línea en menos de 2 minutos, recibe recordatorios automáticos y gestiona tus citas desde cualquier dispositivo.</p>
+          <div class="hero-cta">
+            <a href="#reservar-cita" class="btn btn-primary btn-lg">Reservar Cita en Línea</a>
+            <a href="#gestionar-cita" class="btn btn-outline btn-lg">Cancelar o Reagendar</a>
+          </div>
+          <div class="hero-trust">
+            <div><strong>+15 años</strong><span>Experiencia clínica</span></div>
+            <div><strong>4 Especialidades</strong><span>Odontología integral</span></div>
+            <div><strong>Confirmación 24/48h</strong><span>Recordatorio automático</span></div>
+          </div>
+        </div>
+        <div class="hero-card">
+          <div class="card glass-card">
+            <h3>Horarios de Atención</h3>
+            <p class="muted">Lunes a Sábado · 08:30 a 19:30 hrs</p>
+            <ul class="check-list">
+              <li>Odontología General y Preventiva</li>
+              <li>Ortodoncia y Ortopedia Dentomaxilar</li>
+              <li>Endodoncia Mecanizada</li>
+              <li>Implantología y Rehabilitación Oral</li>
+            </ul>
+            <div class="info-box">
+              <strong>Política de cambios:</strong> Puedes cancelar o reagendar sin costo hasta <strong>24 horas antes</strong> de tu cita.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WIZARD 4 PASOS: RESERVA DE CITA EN LÍNEA (CU04, CU05, CU06) -->
+    <section id="reservar-cita" class="section bg-soft">
+      <div class="container">
+        <div class="section-header">
+          <h2>Reserva de Citas en Línea</h2>
+          <p>Completa los 4 pasos. Validamos disponibilidad de odontólogo y sillón clínico en tiempo real.</p>
+        </div>
+
+        <div class="wizard-card card">
+          <!-- Indicador de pasos -->
+          <div class="stepper" id="wizard-stepper">
+            <div class="step active" data-step="1"><span>1</span> Especialidad</div>
+            <div class="step" data-step="2"><span>2</span> Odontólogo</div>
+            <div class="step" data-step="3"><span>3</span> Fecha y Horario</div>
+            <div class="step" data-step="4"><span>4</span> Datos y Confirmación</div>
+          </div>
+
+          <!-- PASO 1: Especialidad -->
+          <div class="wizard-pane active" id="step-1">
+            <h3>1. Selecciona la especialidad requerida</h3>
+            <div id="grid-especialidades" class="cards-grid-4"></div>
+          </div>
+
+          <!-- PASO 2: Odontólogo -->
+          <div class="wizard-pane" id="step-2">
+            <div class="pane-head">
+              <h3>2. Elige tu Cirujano Dentista</h3>
+              <button class="btn btn-ghost btn-sm" onclick="wizard.goTo(1)">← Cambiar especialidad</button>
+            </div>
+            <div id="grid-odontologos" class="cards-grid-3"></div>
+          </div>
+
+          <!-- PASO 3: Fecha y Bloque Horario -->
+          <div class="wizard-pane" id="step-3">
+            <div class="pane-head">
+              <h3>3. Selecciona fecha y bloque horario disponible</h3>
+              <button class="btn btn-ghost btn-sm" onclick="wizard.goTo(2)">← Cambiar odontólogo</button>
+            </div>
+            <div class="date-picker-row">
+              <div class="form-group">
+                <label for="wiz-fecha">Fecha de atención</label>
+                <input type="date" id="wiz-fecha" class="form-control" onchange="wizard.loadSlots()" />
+              </div>
+              <div class="selected-doc-banner" id="wiz-doc-summary"></div>
+            </div>
+
+            <div id="slots-container" class="slots-wrapper"></div>
+            <div id="alt-slots-container" class="alt-slots-box hidden"></div>
+          </div>
+
+          <!-- PASO 4: Datos del Paciente y Confirmación -->
+          <div class="wizard-pane" id="step-4">
+            <div class="pane-head">
+              <h3>4. Tus datos personales y confirmación</h3>
+              <button class="btn btn-ghost btn-sm" onclick="wizard.goTo(3)">← Cambiar horario</button>
+            </div>
+
+            <div class="two-col-form">
+              <form id="form-reserva-publica" onsubmit="wizard.submitReserva(event)">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>RUT (con guión) *</label>
+                    <input type="text" id="pub-rut" class="form-control" placeholder="12345678-9" required onblur="wizard.autofillPaciente()" />
+                  </div>
+                  <div class="form-group">
+                    <label>Teléfono móvil *</label>
+                    <input type="tel" id="pub-telefono" class="form-control" placeholder="+56912345678" required />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Nombre completo *</label>
+                  <input type="text" id="pub-nombre" class="form-control" placeholder="Ej. Camila Andrea Soto Pérez" required />
+                </div>
+                <div class="form-group">
+                  <label>Correo electrónico (para recordatorio) *</label>
+                  <input type="email" id="pub-correo" class="form-control" placeholder="camila@correo.cl" required />
+                </div>
+                <div class="form-group">
+                  <label>Antecedentes médicos o alergias (opcional)</label>
+                  <textarea id="pub-antecedentes" class="form-control" rows="2" placeholder="Ej. Alergia a penicilina, hipertensión..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Confirmar Reserva de Hora</button>
+              </form>
+
+              <div class="summary-box" id="wiz-final-summary"></div>
+            </div>
+          </div>
+
+          <!-- COMPROBANTE DE RESERVA EXITOSA -->
+          <div class="wizard-pane" id="step-5">
+            <div class="success-receipt" id="wiz-receipt"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AUTOGESTIÓN DE CITAS: CANCELAR O REAGENDAR (CU09 / HU07 / RNF12) -->
+    <section id="gestionar-cita" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>Autogestión de Citas del Paciente</h2>
+          <p>Consulta tus citas activas con tu RUT para confirmar, reagendar o cancelar (mínimo 24 horas de anticipación).</p>
+        </div>
+
+        <div class="card max-w-800">
+          <form class="search-bar-inline" onsubmit="publicManage.buscarCitas(event)">
+            <input type="text" id="manage-rut" class="form-control" placeholder="Ingresa tu RUT (ej. 16789234-5)" required />
+            <button type="submit" class="btn btn-primary">Buscar mis citas</button>
+          </form>
+          <div id="manage-results" class="mt-4"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       VISTA 2: INTRANET PRIVADA (SOLO ROLES AUTENTICADOS)
+       ========================================================= -->
+  <section id="view-intranet" class="intranet-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-user" id="sidebar-user-info"></div>
+      <ul class="sidebar-menu" id="sidebar-menu"></ul>
+      <div class="sidebar-footer">
+        <button class="btn btn-outline btn-sm btn-block" onclick="dbManager.exportJSON()">⬇ Exportar BD (.json)</button>
+        <label class="btn btn-ghost btn-sm btn-block file-label">
+          ⬆ Importar JSON
+          <input type="file" accept=".json" onchange="dbManager.importJSON(event)" hidden />
+        </label>
+        <button class="btn btn-ghost btn-sm btn-block text-danger" onclick="dbManager.resetDB()">↻ Restaurar Datos Prueba</button>
+      </div>
+    </aside>
+
+    <div class="intranet-content">
+
+      <!-- MÓDULO SECRETARIA A: AGENDA DIARIA CONSOLIDADA (RF05, RF06, RNF04, RNF08) -->
+      <div id="mod-recepcion-agenda" class="module-pane hidden">
+        <div class="module-header">
+          <div>
+            <h2>Agenda Diaria de Atención</h2>
+            <p class="muted">Gestión rápida en recepción · Estados codificados por color</p>
+          </div>
+          <div class="header-controls">
+            <input type="date" id="sec-filter-fecha" class="form-control" onchange="recepcion.renderAgenda()" />
+            <select id="sec-filter-odontologo" class="form-control" onchange="recepcion.renderAgenda()"></select>
+            <button class="btn btn-primary" onclick="recepcion.openModalNuevaCita()">+ Agendar Cita</button>
+          </div>
+        </div>
+
+        <!-- Barra de búsqueda rápida por RUT/Nombre (HU05) -->
+        <div class="card mb-3">
+          <div class="quick-search-row">
+            <input type="text" id="sec-quick-search" class="form-control" placeholder="Búsqueda rápida por RUT o nombre del paciente..." oninput="recepcion.renderAgenda()" />
+            <div class="legend-pills">
+              <span class="badge st-Pendiente">Pendiente</span>
+              <span class="badge st-Confirmada">Confirmada</span>
+              <span class="badge st-Atendida">Atendida</span>
+              <span class="badge st-Cancelada">Cancelada</span>
+              <span class="badge st-Inasistencia">Inasistencia</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Hora</th>
+                <th>Box</th>
+                <th>Paciente (RUT)</th>
+                <th>Odontólogo / Especialidad</th>
+                <th>Estado</th>
+                <th>Pago</th>
+                <th>Acciones Rápidas (&lt; 4 clics)</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-agenda-recepcion"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MÓDULO SECRETARIA B: REGISTRO DE PACIENTES (RF02 / CU03 / HU02) -->
+      <div id="mod-recepcion-pacientes" class="module-pane hidden">
+        <div class="module-header">
+          <div>
+            <h2>Registro e Identificación de Pacientes</h2>
+            <p class="muted">Validación de RUT chileno y correo electrónico único</p>
+          </div>
+        </div>
+
+        <div class="grid-2-1">
+          <div class="card">
+            <h3>Listado de Pacientes Registrados</h3>
+            <input type="text" id="sec-search-pac" class="form-control mb-3" placeholder="Filtrar por RUT o nombre..." oninput="recepcion.renderPacientes()" />
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>N° Ficha</th>
+                    <th>RUT</th>
+                    <th>Nombre</th>
+                    <th>Teléfono</th>
+                    <th>Correo</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-pacientes"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Nuevo Paciente</h3>
+            <form onsubmit="recepcion.crearPaciente(event)">
+              <div class="form-group">
+                <label>RUT *</label>
+                <input type="text" id="new-pac-rut" class="form-control" placeholder="18456123-K" required />
+              </div>
+              <div class="form-group">
+                <label>Nombre completo *</label>
+                <input type="text" id="new-pac-nombre" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label>Teléfono móvil *</label>
+                <input type="text" id="new-pac-tel" class="form-control" placeholder="+569..." required />
+              </div>
+              <div class="form-group">
+                <label>Correo electrónico *</label>
+                <input type="email" id="new-pac-correo" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label>Antecedentes médicos / Alergias</label>
+                <textarea id="new-pac-ant" class="form-control" rows="3" placeholder="Alergias, fármacos en uso, enfermedades crónicas..."></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">Registrar Paciente</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MÓDULO SECRETARIA C: CAJA Y COMPROBANTES DE PAGO (RF12 / CU15 / HU12) -->
+      <div id="mod-recepcion-caja" class="module-pane hidden">
+        <div class="module-header">
+          <div>
+            <h2>Caja y Emisión de Comprobantes</h2>
+            <p class="muted">Cobro de atenciones realizadas en pesos chilenos (CLP sin decimales)</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Atenciones Pendientes de Cobro</h3>
+            <div id="lista-pendientes-cobro"></div>
+          </div>
+          <div class="card">
+            <h3>Comprobantes Emitidos</h3>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Folio</th>
+                    <th>Fecha</th>
+                    <th>Paciente</th>
+                    <th>Medio</th>
+                    <th>Monto CLP</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-comprobantes"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MÓDULO ODONTÓLOGO A: MI AGENDA DIARIA POR ESTADO (CU08 / RF06 / RNF08) -->
+      <div id="mod-odontologo-agenda" class="module-pane hidden">
+        <div class="module-header">
+          <div>
+            <h2>Mi Agenda Clínica · Citas por Estado</h2>
+            <p class="muted">Calendario diario exclusivo del profesional (CU08 · RF06)</p>
+          </div>
+          <div class="header-controls">
+            <input type="date" id="doc-filter-fecha" class="form-control" onchange="boxClinico.renderAgendaOdontologo()" />
+            <select id="doc-filter-estado" class="form-control" onchange="boxClinico.renderAgendaOdontologo()">
+              <option value="">Todos los estados</option>
+              <option value="Pendiente">Pendiente</option>
+              <option value="Confirmada">Confirmada</option>
+              <option value="Atendida">Atendida</option>
+              <option value="Cancelada">Cancelada</option>
+              <option value="Inasistencia">Inasistencia</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card mb-3">
+          <div class="legend-pills">
+            <span class="badge st-Pendiente">Pendiente</span>
+            <span class="badge st-Confirmada">Confirmada</span>
+            <span class="badge st-Atendida">Atendida</span>
+            <span class="badge st-Cancelada">Cancelada</span>
+            <span class="badge st-Inasistencia">Inasistencia</span>
+          </div>
+        </div>
+
+        <div class="card table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Hora</th>
+                <th>Box</th>
+                <th>Paciente (RUT)</th>
+                <th>Estado</th>
+                <th>Acción Clínica</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-agenda-odontologo"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MÓDULO ODONTÓLOGO B: BOX CLÍNICO Y FICHA ELECTRÓNICA (RF08, RF09, RF10, RNF01) -->
+      <div id="mod-box-clinico" class="module-pane hidden">
+        <div class="module-header">
+          <div>
+            <h2>Box Clínico · Ficha Odontológica Electrónica</h2>
+            <p class="muted">Acceso confidencial exclusivo para Cirujano Dentista (RNF01)</p>
+          </div>
+          <div class="header-controls">
+            <select id="doc-select-paciente" class="form-control" onchange="boxClinico.cargarPaciente()"></select>
+          </div>
+        </div>
+
+        <div id="box-empty-state" class="card">
+          <h3>Selecciona un paciente para abrir su Ficha Clínica Electrónica</h3>
+          <p class="muted mt-2">Elige un paciente en el selector superior derecho o inicia la atención directamente desde <strong>Mi Agenda del Día</strong> para desplegar su historial médico, el odontograma FDI, recetas y presupuestos.</p>
+        </div>
+
+        <div id="box-workspace" class="hidden">
+          <!-- Alerta de antecedentes y alergias -->
+          <div id="box-alert-antecedentes" class="alert-medical mb-3"></div>
+
+          <div class="tabs-bar">
+            <button class="tab-btn active" onclick="boxClinico.switchTab('tab-atencion', this)">1. Atención y Odontograma</button>
+            <button class="tab-btn" onclick="boxClinico.switchTab('tab-receta', this)">2. Prescripción de Receta</button>
+            <button class="tab-btn" onclick="boxClinico.switchTab('tab-presupuesto', this)">3. Presupuesto Multisesión</button>
+            <button class="tab-btn" onclick="boxClinico.switchTab('tab-historial', this)">4. Historial Clínico</button>
+          </div>
+
+          <!-- TAB 1: ODONTOGRAMA FDI + EVOLUCIÓN CLÍNICA -->
+          <div id="tab-atencion" class="tab-pane active card">
+            <div class="grid-2-1">
+              <div>
+                <h4>Odontograma Digital (Nomenclatura FDI)</h4>
+                <p class="muted small">Haz clic sobre la pieza dental tratada para seleccionarla:</p>
+                <div class="odontograma-box" id="odontograma-grid"></div>
+                <div class="mt-2">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="boxClinico.selectPieza('General')">Seleccionar Atención General / Boca Completa</button>
+                </div>
+              </div>
+
+              <form onsubmit="boxClinico.guardarAtencion(event)">
+                <h4>Registro de Evolución Clínica (CU11)</h4>
+                <div class="form-group">
+                  <label>Cita asociada del día (opcional)</label>
+                  <select id="aten-cita-id" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                  <label>Pieza dental seleccionada *</label>
+                  <input type="text" id="aten-pieza" class="form-control" value="General" readonly required />
+                </div>
+                <div class="form-group">
+                  <label>Prestación realizada (Arancel) *</label>
+                  <select id="aten-prestacion" class="form-control" required></select>
+                </div>
+                <div class="form-group">
+                  <label>Diagnóstico clínico *</label>
+                  <textarea id="aten-diagnostico" class="form-control" rows="2" placeholder="Ej. Caries dentinaria profunda pieza 1.6" required></textarea>
+                </div>
+                <div class="form-group">
+                  <label>Tratamiento ejecutado *</label>
+                  <textarea id="aten-tratamiento" class="form-control" rows="2" placeholder="Ej. Restauración resina compuesta fotocurada" required></textarea>
+                </div>
+                <div class="form-group">
+                  <label>Observaciones post-operatorias</label>
+                  <input type="text" id="aten-obs" class="form-control" placeholder="Control en 7 días..." />
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Guardar Atención y Cerrar Cita</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- TAB 2: RECETA MÉDICA (RF09 / CU12 / HU09) -->
+          <div id="tab-receta" class="tab-pane hidden card">
+            <div class="grid-2">
+              <form onsubmit="boxClinico.emitirReceta(event)">
+                <h4>Prescribir Medicamentos desde Catálogo</h4>
+                <div class="form-group">
+                  <label>Atención clínica asociada *</label>
+                  <select id="rec-atencion-id" class="form-control" required></select>
+                </div>
+                <div class="form-group">
+                  <label>Medicamento del catálogo *</label>
+                  <select id="rec-med-id" class="form-control" required></select>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Dosis *</label>
+                    <input type="text" id="rec-dosis" class="form-control" placeholder="1 comprimido" required />
+                  </div>
+                  <div class="form-group">
+                    <label>Frecuencia *</label>
+                    <input type="text" id="rec-frecuencia" class="form-control" placeholder="Cada 8 horas" required />
+                  </div>
+                  <div class="form-group">
+                    <label>Duración (días) *</label>
+                    <input type="number" id="rec-dias" class="form-control" min="1" value="5" required />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Instrucciones específicas</label>
+                  <input type="text" id="rec-instrucciones" class="form-control" placeholder="Tomar después de las comidas con agua" />
+                </div>
+                <button type="submit" class="btn btn-primary">Emitir Receta Médica</button>
+              </form>
+
+              <div>
+                <h4>Recetas Emitidas al Paciente</h4>
+                <div id="lista-recetas-paciente"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: PRESUPUESTO MULTISESIÓN (RF10 / CU13 / HU10) -->
+          <div id="tab-presupuesto" class="tab-pane hidden card">
+            <div class="grid-2">
+              <div>
+                <h4>Generar Presupuesto Estimado (CLP)</h4>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Prestación</label>
+                    <select id="pres-prestacion-id" class="form-control"></select>
+                  </div>
+                  <div class="form-group">
+                    <label>Cant. Piezas</label>
+                    <input type="number" id="pres-cant" class="form-control" value="1" min="1" />
+                  </div>
+                  <div class="form-group">
+                    <label>Sesiones</label>
+                    <input type="number" id="pres-sesiones" class="form-control" value="1" min="1" />
+                  </div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm mb-3" onclick="boxClinico.agregarItemPresupuesto()">+ Agregar al presupuesto</button>
+
+                <table class="data-table mb-3">
+                  <thead>
+                    <tr>
+                      <th>Prestación</th>
+                      <th>Cant.</th>
+                      <th>Sesiones</th>
+                      <th>Subtotal CLP</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-presupuesto-draft"></tbody>
+                </table>
+                <div class="presupuesto-total-bar">
+                  <span>Total Estimado: <strong id="pres-total-clp">$0</strong></span>
+                  <button type="button" class="btn btn-primary" onclick="boxClinico.guardarPresupuesto()">Emitir Presupuesto</button>
+                </div>
+              </div>
+
+              <div>
+                <h4>Presupuestos del Paciente</h4>
+                <div id="lista-presupuestos-paciente"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: HISTORIAL CLÍNICO (CU10) -->
+          <div id="tab-historial" class="tab-pane hidden card">
+            <h4>Evoluciones Clínicas Anteriores</h4>
+            <div id="lista-historial-paciente"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MÓDULO ADMIN A: DASHBOARD ANALÍTICO E INGRESOS (RF13 / CU16 / HU13) -->
+      <div id="mod-admin-dashboard" class="module-pane hidden">
+        <div class="module-header">
+          <div>
+            <h2>Dashboard Ejecutivo · Ingresos y Ausentismo</h2>
+            <p class="muted">Acceso restringido al rol Administrador (RF13)</p>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="admin-kpis"></div>
+
+        <div class="grid-2 mt-4">
+          <div class="card">
+            <h3>Distribución de Estados de Citas (Tasa No-Show)</h3>
+            <div id="chart-estados-citas" class="bar-chart-box"></div>
+          </div>
+          <div class="card">
+            <h3>Ingresos Recaudados por Medio de Pago (CLP)</h3>
+            <div id="chart-medios-pago" class="bar-chart-box"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MÓDULO ADMIN B: GESTIÓN DE USUARIOS Y ROLES (RF01 / CU02 / HU01) -->
+      <div id="mod-admin-usuarios" class="module-pane hidden">
+        <div class="module-header">
+          <div>
+            <h2>Gestión de Usuarios y Roles (RBAC)</h2>
+            <p class="muted">Control de cuentas internas y niveles de autorización</p>
+          </div>
+        </div>
+
+        <div class="grid-2-1">
+          <div class="card table-responsive">
+            <h3>Cuentas del Sistema</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nombre</th>
+                  <th>Correo</th>
+                  <th>Rol Asignado</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-admin-usuarios"></tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <h3>Crear Nuevo Usuario</h3>
+            <form onsubmit="adminModule.crearUsuario(event)">
+              <div class="form-group">
+                <label>Nombre completo *</label>
+                <input type="text" id="adm-usr-nombre" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label>Correo institucional *</label>
+                <input type="email" id="adm-usr-correo" class="form-control" placeholder="usuario@sonrisasana.cl" required />
+              </div>
+              <div class="form-group">
+                <label>Rol *</label>
+                <select id="adm-usr-rol" class="form-control" required>
+                  <option value="2">Secretaria</option>
+                  <option value="3">Odontólogo</option>
+                  <option value="1">Administrador</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Contraseña inicial *</label>
+                <input type="password" id="adm-usr-pass" class="form-control" value="Sonrisa2026" required />
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">Crear Cuenta</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MÓDULO ADMIN C: SIMULADOR RECORDATORIOS CRON JOB (RF11 / CU14 / RNF06) -->
+      <div id="mod-admin-recordatorios" class="module-pane hidden">
+        <div class="module-header">
+          <div>
+            <h2>Automatización de Recordatorios (24–48h antes)</h2>
+            <p class="muted">Proceso en segundo plano (Cron Job) para reducir ausentismo (RNF06)</p>
+          </div>
+          <button class="btn btn-primary" onclick="adminModule.ejecutarCronRecordatorios()">▶ Ejecutar Proceso Ahora</button>
+        </div>
+
+        <div class="card table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID Log</th>
+                <th>Cita / Fecha</th>
+                <th>Paciente</th>
+                <th>Canal</th>
+                <th>Intento</th>
+                <th>Estado</th>
+                <th>Timestamp Envío</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-recordatorios"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================
+       MODALES (LOGIN INTRANET, REAGENDAR/NUEVA CITA, COBRO CAJA)
+       ========================================================= -->
+  <!-- MODAL LOGIN -->
+  <div id="modal-login" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Acceso Intranet · Personal Clínico</h3>
+        <button class="btn-close" onclick="auth.closeLogin()">×</button>
+      </div>
+      <form onsubmit="auth.login(event)">
+        <div class="form-group">
+          <label>Correo institucional</label>
+          <input type="email" id="login-correo" class="form-control" placeholder="usuario@sonrisasana.cl" required />
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <input type="password" id="login-pass" class="form-control" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Iniciar Sesión</button>
+      </form>
+
+      <div class="demo-credentials">
+        <p class="small bold mb-1">Accesos rápidos de demostración (1 clic):</p>
+        <button type="button" class="btn btn-outline btn-xs" onclick="auth.quickFill('secretaria@sonrisasana.cl')">Secretaria</button>
+        <button type="button" class="btn btn-outline btn-xs" onclick="auth.quickFill('dr.mendoza@sonrisasana.cl')">Odontólogo</button>
+        <button type="button" class="btn btn-outline btn-xs" onclick="auth.quickFill('admin@sonrisasana.cl')">Administrador</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NUEVA / REAGENDAR CITA (SECRETARIA) -->
+  <div id="modal-cita-sec" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-cita-title">Agendar / Modificar Cita</h3>
+        <button class="btn-close" onclick="recepcion.closeModalCita()">×</button>
+      </div>
+      <form onsubmit="recepcion.guardarCitaModal(event)">
+        <input type="hidden" id="sec-edit-cita-id" />
+        <div class="form-group">
+          <label>Paciente *</label>
+          <select id="sec-cita-paciente" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label>Odontólogo *</label>
+          <select id="sec-cita-odontologo" class="form-control" required></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Fecha *</label>
+            <input type="date" id="sec-cita-fecha" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label>Bloque Horario *</label>
+            <select id="sec-cita-hora" class="form-control" required>
+              <option value="09:00">09:00 - 09:45</option>
+              <option value="10:00">10:00 - 10:45</option>
+              <option value="11:00">11:00 - 11:45</option>
+              <option value="12:00">12:00 - 12:45</option>
+              <option value="15:00">15:00 - 15:45</option>
+              <option value="16:00">16:00 - 16:45</option>
+              <option value="17:00">17:00 - 17:45</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Sillón / Box Clínico *</label>
+          <select id="sec-cita-box" class="form-control" required></select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Guardar Cita</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL COBRO EN CAJA (CU15) -->
+  <div id="modal-caja" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Registrar Pago y Emitir Comprobante</h3>
+        <button class="btn-close" onclick="recepcion.closeModalCaja()">×</button>
+      </div>
+      <form onsubmit="recepcion.procesarPago(event)">
+        <input type="hidden" id="caja-atencion-id" />
+        <div id="caja-detalle-resumen" class="summary-box mb-3"></div>
+        <div class="form-group">
+          <label>Monto a cobrar (CLP sin decimales) *</label>
+          <input type="number" id="caja-monto" class="form-control" min="1000" step="100" required />
+        </div>
+        <div class="form-group">
+          <label>Medio de pago *</label>
+          <select id="caja-medio" class="form-control" required>
+            <option value="Efectivo">Efectivo</option>
+            <option value="Debito">Tarjeta de Débito</option>
+            <option value="Credito">Tarjeta de Crédito</option>
+            <option value="Transferencia">Transferencia Bancaria</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Confirmar Pago y Emitir Comprobante</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/db_seed.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
